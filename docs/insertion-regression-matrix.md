@@ -71,12 +71,37 @@ targets such as Linear) goes through
 positions, so a character is sent as a key press only when `KeyboardLayoutTranslator`
 (`UCKeyTranslate` over the active layout's `kTISPropertyUnicodeKeyLayoutData`) confirms
 that key types exactly that character. Everything else -- AZERTY/QWERTZ/Dvorak
-mismatches, dead keys, an active input method (the translator is nil), multi-scalar
-characters -- is posted as a Unicode event. Unicode payloads come from
+mismatches, dead keys, multi-scalar characters, or no readable layout (the translator
+is nil) -- is posted as a Unicode event. Unicode payloads come from
 `KeyboardEventText`: one grapheme cluster per event, so emoji, skin tones, flags, and
 combining marks arrive whole (non-BMP characters need a surrogate pair; truncating a
 scalar to one `UniChar` traps). A cluster over `maxUnitsPerEvent` (20 UTF-16 units)
 is split per scalar. `\n`, `\r`, and `\r\n` send Return (key code 36).
+
+An active input method (Japanese Kotoeri, Chinese Pinyin, and similar) would swallow
+those events into its composition buffer, so both keyboard posting paths
+(`typeTextAsNativeKeyEvents` and `typeTextWithKeyboardEvents`) run inside
+`withKeyboardInputSource`. When the current source is not an ASCII-capable keyboard
+layout (`KeyboardInputSourcePolicy.requiresOverride`), `KeyboardInputSourceOverride`
+selects `TISCopyCurrentASCIICapableKeyboardLayoutInputSource` -- the user's own ASCII
+layout, not a hardcoded US one -- and restores the original source in a `defer`, so
+every exit path switches back. Kotoeri (`com.apple.inputmethod.Kotoeri.*`) and
+`com.apple.inputmethod.SCIM.ITABC` first get an Eisu key (0x66) to commit pending
+composition; other input methods get no commit key, and Return or Escape is never used
+for it. A 150 ms settle (in a detached task, so cancellation cannot skip it) runs before
+posting and again before the restore. If the current source cannot be read, insertion
+continues without an override; if selecting the ASCII layout fails, the path fails
+before posting anything.
+
+Terminal readback (`terminalTypingVerification`) polls the AX text every 50 ms for up
+to 0.5 s instead of one read after 90 ms, because Ghostty updates its AX value late.
+`.verified` needs the text to have changed and contain the dictated string. An
+`.unchanged` result is now handled like `.unreadable` and `.changedButUnverified`: an
+unverified success while the terminal is still frontmost, otherwise a failure. Polling
+never retypes. `scripts/check-ime-terminal-insertion-safety.mjs` pins these rules, and
+`scripts/check-keyboard-input-source.swift` checks the policy table; it runs in
+`scripts/ci-linux.sh` whenever `swiftc` is installed (the policy enum compiles without
+Carbon) and in `scripts/verify-production-readiness.sh`.
 
 Target selection rules from the same fix:
 
@@ -110,6 +135,9 @@ Failure criteria:
 - Clipboard contents change during insertion.
 - Emoji, accented letters, or punctuation arrive garbled, split, or as the wrong
   character on a non-US layout (AZERTY, QWERTZ, Dvorak) or with an input method active.
+- With a Japanese or Chinese input method active, dictated text is lost, stuck in the
+  composition buffer, or the input method is not restored afterwards.
+- A Ghostty insertion that visibly landed is reported as failed.
 - Dictation lands in an unfocused toolbar or sidebar field (for example TextEdit's font
   size box) instead of the empty focused field.
 - The first word of a dictated terminal prompt is lowercased.
