@@ -7,7 +7,7 @@ stages: [test]
 
 checks:
   stage: test
-  image: node:22-bookworm
+  image: node:26-bookworm
   interruptible: true
   script:
     - apt-get update && apt-get install -y --no-install-recommends ripgrep zsh curl
