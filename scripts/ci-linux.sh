@@ -20,6 +20,7 @@ fi
 "$ROOT/scripts/check-startup-hotkey-safety.sh"
 "$ROOT/scripts/check-update-system.sh"
 
+node "$ROOT/scripts/check-release-dependencies.mjs"
 node "$ROOT/scripts/check-audio-capture-safety.mjs"
 node "$ROOT/scripts/check-browser-insertion-safety.mjs"
 node "$ROOT/scripts/check-ime-terminal-insertion-safety.mjs"
