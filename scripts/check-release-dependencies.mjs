@@ -19,7 +19,7 @@ const pins = fs.readFileSync(requirementsPath, "utf8")
   .map((line) => line.trim())
   .filter((line) => line && !line.startsWith("#"))
   .map((line) => {
-    const match = line.match(/^([A-Za-z0-9_.-]+)==([^\s#]+)$/);
+    const match = line.match(/^([A-Za-z0-9_.-]+)==([^\s#*]+)$/);
     if (!match) fail(`dependency is not an exact pin: ${line}`);
     return { name: match[1], version: match[2] };
   });
