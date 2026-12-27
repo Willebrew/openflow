@@ -388,13 +388,16 @@ final class DictationCoordinator: ObservableObject {
 
     func refreshAccountState() {
         guard let baseURL = URL(string: settings.cloudBaseURL) else { return }
-        guard credentials.hasCloudSessionToken else {
-            credentials.setCloudSessionPresent(false)
+        // This is an event-driven path (launch, sign-in/out, revocation), so
+        // re-read the keychain instead of trusting the cached presence flag.
+        let hasCloudSession = ((try? KeychainService.shared.cloudSessionToken()) ?? nil)?.isEmpty == false
+        credentials.setCloudSessionPresent(hasCloudSession)
+        guard hasCloudSession else {
             cloudAccount.stats = OpenFlowCloudStats()
             cloudAccount.tier = nil
             return
         }
-        credentials.setCloudSessionPresent(true)
+        cloudAccount.sessionNotice = nil
         Task {
             do {
                 async let preferences = cloud.preferences(baseURL: baseURL)
