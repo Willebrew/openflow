@@ -1,0 +1,4 @@
+openflow 1.0.76
+
+- Keep active OpenFlow Cloud sessions signed in by renewing them before they expire.
+- Re-read the saved cloud session when account state refreshes, so sign-in state stays correct after launch, sign-in, sign-out and revocation.
