@@ -14,6 +14,17 @@ Building from source requires:
 
 Open the project in Xcode, choose your signing team, and build the `openflow` scheme.
 
+### Release asset tooling
+
+Regenerating `release/dmg/background.png` requires Python 3.11 or later as `python3`. Install the pinned release dependencies, then run the compositor:
+
+```sh
+python3 -m venv .venv-release
+. .venv-release/bin/activate
+python -m pip install -r requirements-release.txt
+python scripts/compose-dmg-background.py
+```
+
 ## How to contribute
 
 1. Search [existing issues](https://github.com/Willebrew/openflow/issues) before opening a new one.

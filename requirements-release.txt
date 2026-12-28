@@ -1,0 +1,3 @@
+# Python dependencies for regenerating release/dmg/background.png.
+# Keep exact versions so Dependabot can review every upgrade.
+Pillow==13.0.0

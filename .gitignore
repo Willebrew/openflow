@@ -19,6 +19,11 @@ node_modules/
 dist/
 .vercel/
 
+# Python release tooling
+.venv-release/
+__pycache__/
+*.py[cod]
+
 # Local configuration and credentials
 .env
 .env.*
